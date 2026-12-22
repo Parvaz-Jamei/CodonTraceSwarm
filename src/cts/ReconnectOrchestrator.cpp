@@ -98,9 +98,6 @@ void ReconnectOrchestrator::startReply(uint64_t now) noexcept {
   replySeq_ = session_.replySequence();
   startKind(OutKind::Reply, now);
 }
-void ReconnectOrchestrator::service(uint64_t now) noexcept {
-  service(now, 0);
-}
 void ReconnectOrchestrator::service(uint64_t now, uint32_t jitter) noexcept {
   if (!online_)
     return;

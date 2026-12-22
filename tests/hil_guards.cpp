@@ -213,23 +213,29 @@ static void testLoopbackGuard() {
   CHECK(!gOpenGrace.observeLevel(true, false, 1000));
   CHECK(gOpenGrace.fault() == cts::LoopbackFault::OpenWire);
 
-  // StuckLow requires both expected High and Low during unchanged span.
+  // StuckLow requires both expected High and Low during unchanged span AND
+  // must respect settleUs grace on idle-to-active transitions.
   cts::LoopbackGuard gLow(cfg);
   CHECK(gLow.observeLevel(false, false, 0));
   CHECK(gLow.observeLevel(false, false, 6000));
   CHECK(!gLow.latched());
   CHECK(gLow.observeLevel(true, false, 6500));
   CHECK(!gLow.latched());
-  CHECK(gLow.observeLevel(false, false, 7000));
+  CHECK(gLow.observeLevel(true, false, 7499));
+  CHECK(!gLow.latched());
+  CHECK(!gLow.observeLevel(true, false, 7600));
   CHECK(gLow.fault() == cts::LoopbackFault::StuckLow);
 
-  // StuckHigh.
+  // StuckHigh respects settleUs grace symmetrically.
   cts::LoopbackGuard gHigh(cfg);
   CHECK(gHigh.observeLevel(true, true, 0));
-  CHECK(gHigh.observeLevel(false, true, 500));
-  CHECK(gHigh.observeLevel(true, true, 1000));
-  CHECK(gHigh.observeLevel(false, true, 1500));
-  CHECK(gHigh.observeLevel(true, true, 5000));
+  CHECK(gHigh.observeLevel(true, true, 6000));
+  CHECK(!gHigh.latched());
+  CHECK(gHigh.observeLevel(false, true, 6500));
+  CHECK(!gHigh.latched());
+  CHECK(gHigh.observeLevel(false, true, 7499));
+  CHECK(!gHigh.latched());
+  CHECK(!gHigh.observeLevel(false, true, 7600));
   CHECK(gHigh.fault() == cts::LoopbackFault::StuckHigh);
 
   // Monotonic rollback on level and pulse window.
@@ -307,13 +313,44 @@ static void testBme280AndCommandDecoder() {
   CHECK(!guarded.pressureMeasured);
   CHECK(guarded.humidityPercent >= 0.0 && guarded.humidityPercent <= 100.0);
 
-  // Widened var2 * var2 (> INT32_MAX) and humidity intermediates.
+  // Widened var2 * var2 (> INT32_MAX) and checked humidity/pressure overflow.
   cal.dig_T1 = 100;
   cal.dig_T2 = 1000;
   cal.dig_T3 = 32767;
   const cts::Bme280Compensated wide = cts::bme280Compensate(cal, adc);
   CHECK(std::isfinite(wide.temperatureC));
-  CHECK(wide.humidityPercent >= 0.0 && wide.humidityPercent <= 100.0);
+  CHECK(!wide.pressureMeasured);
+  CHECK(std::isnan(wide.humidityPercent) ||
+        (wide.humidityPercent >= 0.0 && wide.humidityPercent <= 100.0));
+
+  // Adversarial max/min pressure & temperature calibration yields no UB and
+  // marks pressure unmeasured (or invalid) cleanly.
+  cal.dig_T1 = 1;
+  cal.dig_T2 = 32767;
+  cal.dig_T3 = 32767;
+  cal.dig_P1 = 65535;
+  cal.dig_P2 = -32768;
+  cal.dig_P3 = 32767;
+  cal.dig_P4 = 32767;
+  cal.dig_P5 = 32767;
+  cal.dig_P6 = 32767;
+  cal.dig_P7 = 32767;
+  cal.dig_P8 = 32767;
+  cal.dig_P9 = 32767;
+  adc.adc_T = 0xFFFFF;
+  adc.adc_P = 0;
+  adc.adc_H = 65535;
+  const cts::Bme280Compensated adv = cts::bme280Compensate(cal, adc);
+  CHECK(std::isfinite(adv.temperatureC));
+  CHECK(!adv.pressureMeasured);
+  CHECK(std::isnan(adv.humidityPercent) ||
+        (adv.humidityPercent >= 0.0 && adv.humidityPercent <= 100.0));
+
+  // Out-of-spec INT32_MAX adc_T triggers checked overflow -> NaN temperature.
+  adc.adc_T = std::numeric_limits<int32_t>::max();
+  const cts::Bme280Compensated advT = cts::bme280Compensate(cal, adc);
+  CHECK(std::isnan(advT.temperatureC));
+  CHECK(advT.t_fine == 0);
 
   // Existing all-zero calibration register contract remains unchanged.
   const uint8_t z26[26] = {};

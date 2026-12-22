@@ -154,15 +154,17 @@ public:
       lastExpected_ = expectedOut;
       expectedSinceUs_ = nowUs;
     }
-    if (measuredIn != expectedOut &&
-        nowUs - expectedSinceUs_ >= cfg_.settleUs) {
-      loopback_detail::bump(health_.mismatches);
-      latch(LoopbackFault::OpenWire);
+    const bool mismatched = (measuredIn != expectedOut);
+    const bool settled =
+        !mismatched || (nowUs - expectedSinceUs_ >= cfg_.settleUs);
+    if (sawExpectedLow_ && sawExpectedHigh_ &&
+        nowUs - measuredSinceUs_ >= cfg_.stuckTimeoutUs && settled) {
+      latch(measuredIn ? LoopbackFault::StuckHigh : LoopbackFault::StuckLow);
       return false;
     }
-    if (sawExpectedLow_ && sawExpectedHigh_ &&
-        nowUs - measuredSinceUs_ >= cfg_.stuckTimeoutUs) {
-      latch(measuredIn ? LoopbackFault::StuckHigh : LoopbackFault::StuckLow);
+    if (mismatched && settled) {
+      loopback_detail::bump(health_.mismatches);
+      latch(LoopbackFault::OpenWire);
       return false;
     }
     return true;

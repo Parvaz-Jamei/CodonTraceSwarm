@@ -12,9 +12,55 @@
 // A pressure the integer sequence actually computes as 0 Pa stays valid.
 // Numeric zero is not banned for any other finite result.
 #include "../SensorSample.h"
+#include <limits>
 #include <stddef.h>
 #include <stdint.h>
 namespace cts {
+namespace bme280_detail {
+inline bool addI64(int64_t a, int64_t b, int64_t &out) {
+  if ((b > 0 && a > INT64_MAX - b) || (b < 0 && a < INT64_MIN - b))
+    return false;
+  out = a + b;
+  return true;
+}
+inline bool subI64(int64_t a, int64_t b, int64_t &out) {
+  if ((b < 0 && a > INT64_MAX + b) || (b > 0 && a < INT64_MIN + b))
+    return false;
+  out = a - b;
+  return true;
+}
+inline bool mulI64(int64_t a, int64_t b, int64_t &out) {
+  if (a == 0 || b == 0) {
+    out = 0;
+    return true;
+  }
+  if (a > 0) {
+    if (b > 0) {
+      if (a > INT64_MAX / b)
+        return false;
+    } else {
+      if (b < INT64_MIN / a)
+        return false;
+    }
+  } else {
+    if (b > 0) {
+      if (a < INT64_MIN / b)
+        return false;
+    } else {
+      if (a < INT64_MAX / b)
+        return false;
+    }
+  }
+  out = a * b;
+  return true;
+}
+inline bool divI64(int64_t a, int64_t b, int64_t &out) {
+  if (b == 0 || (a == INT64_MIN && b == -1))
+    return false;
+  out = a / b;
+  return true;
+}
+} // namespace bme280_detail
 struct Bme280Calib {
   uint16_t dig_T1;
   int16_t dig_T2;
@@ -126,6 +172,10 @@ inline bool bme280UnpackMeasurement(const uint8_t *data, size_t len, Bme280Adc &
   return true;
 }
 inline Bme280Compensated bme280Compensate(const Bme280Calib &cal, const Bme280Adc &adc) {
+  using bme280_detail::addI64;
+  using bme280_detail::divI64;
+  using bme280_detail::mulI64;
+  using bme280_detail::subI64;
   Bme280Compensated out;
   if (cal.dig_T1 == 0) {
     // Guard zero dig_T1 so extreme adc_T cannot overflow var1/var2 while
@@ -133,19 +183,35 @@ inline Bme280Compensated bme280Compensate(const Bme280Calib &cal, const Bme280Ad
     out.t_fine = 0;
     out.temperatureC = 0.0;
   } else {
-    int32_t var1, var2;
-    const int32_t adc_T = adc.adc_T;
-    var1 = (int32_t)((adc_T / 8) - ((int32_t)cal.dig_T1 * 2));
-    var1 = (var1 * ((int32_t)cal.dig_T2)) / 2048;
-    var2 = (int32_t)((adc_T / 16) - ((int32_t)cal.dig_T1));
-    var2 = (int32_t)(((((int64_t)var2 * (int64_t)var2) / 4096) *
-                      (int64_t)cal.dig_T3) /
-                     16384);
-    const int32_t t_fine_adjust = 0;
-    out.t_fine = var1 + var2 + t_fine_adjust;
-    const int32_t T = (out.t_fine * 5 + 128) / 256;
-    const float temperature = (float)T / 100;
-    out.temperatureC = (double)temperature;
+    int64_t t1 = 0, t2 = 0, v1a = 0, v1b = 0, var1 = 0;
+    int64_t u1 = 0, u2 = 0, u3 = 0, u4 = 0, u5 = 0, var2 = 0;
+    int64_t tf = 0, tNum = 0, tScaled = 0;
+    const int64_t adc_T = static_cast<int64_t>(adc.adc_T);
+    const bool tOk =
+        divI64(adc_T, 8, t1) &&
+        mulI64(static_cast<int64_t>(cal.dig_T1), 2, t2) &&
+        subI64(t1, t2, v1a) &&
+        mulI64(v1a, static_cast<int64_t>(cal.dig_T2), v1b) &&
+        divI64(v1b, 2048, var1) &&
+        divI64(adc_T, 16, u1) &&
+        subI64(u1, static_cast<int64_t>(cal.dig_T1), u2) &&
+        mulI64(u2, u2, u3) &&
+        divI64(u3, 4096, u4) &&
+        mulI64(u4, static_cast<int64_t>(cal.dig_T3), u5) &&
+        divI64(u5, 16384, var2) &&
+        addI64(var1, var2, tf) &&
+        tf >= INT32_MIN && tf <= INT32_MAX &&
+        mulI64(tf, 5, tNum) &&
+        addI64(tNum, 128, tScaled);
+    if (!tOk) {
+      out.t_fine = 0;
+      out.temperatureC = std::numeric_limits<double>::quiet_NaN();
+    } else {
+      out.t_fine = static_cast<int32_t>(tf);
+      const int64_t T = tScaled / 256;
+      const float temperature = static_cast<float>(T) / 100.0f;
+      out.temperatureC = static_cast<double>(temperature);
+    }
   }
 
   if (cal.dig_P1 == 0) {
@@ -154,52 +220,101 @@ inline Bme280Compensated bme280Compensate(const Bme280Calib &cal, const Bme280Ad
     out.pressurePa = 0;
     out.pressureMeasured = false;
   } else {
-    int64_t p1, p2, p3, p4;
-    const int32_t adc_P = adc.adc_P;
-    p1 = ((int64_t)out.t_fine) - 128000;
-    p2 = p1 * p1 * (int64_t)cal.dig_P6;
-    p2 = p2 + ((p1 * (int64_t)cal.dig_P5) * 131072);
-    p2 = p2 + (((int64_t)cal.dig_P4) * 34359738368);
-    p1 = ((p1 * p1 * (int64_t)cal.dig_P3) / 256) +
-         ((p1 * ((int64_t)cal.dig_P2) * 4096));
-    p3 = ((int64_t)1) * 140737488355328;
-    p1 = (p3 + p1) * ((int64_t)cal.dig_P1) / 8589934592;
-    if (p1 == 0) {
-      // Division guard. This 0 is not a pressure measurement.
+    int64_t p1 = 0, p1Sq = 0, p2 = 0, p3 = INT64_C(140737488355328), p4 = 0;
+    int64_t tA = 0, tB = 0, tC = 0, tD = 0, tE = 0, tF = 0, p1Den = 0;
+    const int64_t adc_P = static_cast<int64_t>(adc.adc_P);
+    const bool pDenOk =
+        subI64(static_cast<int64_t>(out.t_fine), INT64_C(128000), p1) &&
+        mulI64(p1, p1, p1Sq) &&
+        mulI64(p1Sq, static_cast<int64_t>(cal.dig_P6), tA) &&
+        mulI64(p1, static_cast<int64_t>(cal.dig_P5), tB) &&
+        mulI64(tB, INT64_C(131072), tB) &&
+        mulI64(static_cast<int64_t>(cal.dig_P4), INT64_C(34359738368), tC) &&
+        addI64(tA, tB, tD) &&
+        addI64(tD, tC, p2) &&
+        mulI64(p1Sq, static_cast<int64_t>(cal.dig_P3), tE) &&
+        divI64(tE, 256, tE) &&
+        mulI64(p1, static_cast<int64_t>(cal.dig_P2), tF) &&
+        mulI64(tF, INT64_C(4096), tF) &&
+        addI64(tE, tF, p1) &&
+        addI64(p3, p1, tA) &&
+        mulI64(tA, static_cast<int64_t>(cal.dig_P1), tB) &&
+        divI64(tB, INT64_C(8589934592), p1Den);
+    if (!pDenOk || p1Den == 0) {
+      // Division or overflow guard. This 0 is not a pressure measurement.
       out.pressurePa = 0;
       out.pressureMeasured = false;
     } else {
-      p4 = 1048576 - adc_P;
-      p4 = (((p4 * 2147483648) - p2) * 3125) / p1;
-      p1 = (((int64_t)cal.dig_P9) * (p4 / 8192) * (p4 / 8192)) / 33554432;
-      p2 = (((int64_t)cal.dig_P8) * p4) / 524288;
-      p4 = ((p4 + p1 + p2) / 256) + (((int64_t)cal.dig_P7) * 16);
-      const float pressure = (float)(p4 / 256.0);
-      out.pressurePa = (double)pressure;
-      out.pressureMeasured = true;
+      int64_t p4Div = 0, pTerm9 = 0, pTerm8 = 0, pTerm7 = 0, pOut = 0;
+      const bool pNumOk =
+          subI64(INT64_C(1048576), adc_P, p4) &&
+          mulI64(p4, INT64_C(2147483648), tA) &&
+          subI64(tA, p2, tB) &&
+          mulI64(tB, INT64_C(3125), tC) &&
+          divI64(tC, p1Den, p4) &&
+          divI64(p4, INT64_C(8192), p4Div) &&
+          mulI64(static_cast<int64_t>(cal.dig_P9), p4Div, tA) &&
+          mulI64(tA, p4Div, tB) &&
+          divI64(tB, INT64_C(33554432), pTerm9) &&
+          mulI64(static_cast<int64_t>(cal.dig_P8), p4, tC) &&
+          divI64(tC, INT64_C(524288), pTerm8) &&
+          addI64(p4, pTerm9, tD) &&
+          addI64(tD, pTerm8, tE) &&
+          divI64(tE, INT64_C(256), tF) &&
+          mulI64(static_cast<int64_t>(cal.dig_P7), INT64_C(16), pTerm7) &&
+          addI64(tF, pTerm7, pOut);
+      if (!pNumOk) {
+        out.pressurePa = 0;
+        out.pressureMeasured = false;
+      } else {
+        const float pressure =
+            static_cast<float>(static_cast<double>(pOut) / 256.0);
+        out.pressurePa = static_cast<double>(pressure);
+        out.pressureMeasured = true;
+      }
     }
   }
 
-  int32_t h1, h2, h3, h4, h5;
-  const int32_t adc_H = adc.adc_H;
-  h1 = out.t_fine - ((int32_t)76800);
-  h2 = (int32_t)(adc_H * 16384);
-  h3 = (int32_t)(((int32_t)cal.dig_H4) * 1048576);
-  h4 = ((int32_t)cal.dig_H5) * h1;
-  h5 = (((h2 - h3) - h4) + (int32_t)16384) / 32768;
-  h2 = (h1 * ((int32_t)cal.dig_H6)) / 1024;
-  h3 = (h1 * ((int32_t)cal.dig_H3)) / 2048;
-  h4 = ((h2 * (h3 + (int32_t)32768)) / 1024) + (int32_t)2097152;
-  h2 = ((h4 * ((int32_t)cal.dig_H2)) + 8192) / 16384;
-  const int64_t h3Wide = static_cast<int64_t>(h5) * static_cast<int64_t>(h2);
-  const int64_t h3Scaled = h3Wide / 32768;
-  const int64_t h4Wide = (h3Scaled * h3Scaled) / 128;
-  int64_t h5Wide = h3Wide - ((h4Wide * static_cast<int64_t>(cal.dig_H1)) / 16);
-  h5Wide = (h5Wide < 0 ? 0 : h5Wide);
-  h5Wide = (h5Wide > 419430400 ? 419430400 : h5Wide);
-  const uint32_t H = static_cast<uint32_t>(h5Wide / 4096);
-  const float humidity = static_cast<float>(H) / 1024.0f;
-  out.humidityPercent = (double)humidity;
+  int64_t h1 = 0, h2 = 0, h3 = 0, h4 = 0, h5 = 0;
+  int64_t tA = 0, tB = 0, tC = 0, h3Wide = 0, h3Scaled = 0, h4Wide = 0,
+          h5Wide = 0;
+  const int64_t adc_H = static_cast<int64_t>(adc.adc_H);
+  const bool hOk =
+      subI64(static_cast<int64_t>(out.t_fine), INT64_C(76800), h1) &&
+      mulI64(adc_H, INT64_C(16384), h2) &&
+      mulI64(static_cast<int64_t>(cal.dig_H4), INT64_C(1048576), h3) &&
+      mulI64(static_cast<int64_t>(cal.dig_H5), h1, h4) &&
+      subI64(h2, h3, tA) &&
+      subI64(tA, h4, tB) &&
+      addI64(tB, INT64_C(16384), tC) &&
+      divI64(tC, INT64_C(32768), h5) &&
+      mulI64(h1, static_cast<int64_t>(cal.dig_H6), tA) &&
+      divI64(tA, INT64_C(1024), h2) &&
+      mulI64(h1, static_cast<int64_t>(cal.dig_H3), tB) &&
+      divI64(tB, INT64_C(2048), h3) &&
+      addI64(h3, INT64_C(32768), tC) &&
+      mulI64(h2, tC, tA) &&
+      divI64(tA, INT64_C(1024), tB) &&
+      addI64(tB, INT64_C(2097152), h4) &&
+      mulI64(h4, static_cast<int64_t>(cal.dig_H2), tC) &&
+      addI64(tC, INT64_C(8192), tA) &&
+      divI64(tA, INT64_C(16384), h2) &&
+      mulI64(h5, h2, h3Wide) &&
+      divI64(h3Wide, INT64_C(32768), h3Scaled) &&
+      mulI64(h3Scaled, h3Scaled, tB) &&
+      divI64(tB, INT64_C(128), h4Wide) &&
+      mulI64(h4Wide, static_cast<int64_t>(cal.dig_H1), tC) &&
+      divI64(tC, INT64_C(16), tA) &&
+      subI64(h3Wide, tA, h5Wide);
+  if (!hOk) {
+    out.humidityPercent = std::numeric_limits<double>::quiet_NaN();
+  } else {
+    h5Wide = (h5Wide < 0 ? 0 : h5Wide);
+    h5Wide = (h5Wide > INT64_C(419430400) ? INT64_C(419430400) : h5Wide);
+    const uint32_t H = static_cast<uint32_t>(h5Wide / 4096);
+    const float humidity = static_cast<float>(H) / 1024.0f;
+    out.humidityPercent = static_cast<double>(humidity);
+  }
   return out;
 }
 // Any null or short image invalidates all three samples. Complete images use

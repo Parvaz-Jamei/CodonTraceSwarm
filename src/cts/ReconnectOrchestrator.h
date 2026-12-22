@@ -118,7 +118,6 @@ private:
   void finishPublish() noexcept;
   bool startKind(OutKind, uint64_t now) noexcept;
   void startReply(uint64_t now) noexcept;
-  void service(uint64_t now) noexcept;
   void service(uint64_t now, uint32_t jitter) noexcept;
   void handleClose() noexcept;
   void driveAttempt(uint64_t now, bool clockReady, uint32_t jitter) noexcept;
