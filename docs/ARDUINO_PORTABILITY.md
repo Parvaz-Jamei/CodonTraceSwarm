@@ -1,10 +1,13 @@
-# Arduino portability — version 0.12.11
+# Arduino portability — version 0.13.0
 
 The current profile is not for every Arduino board. `library.properties` lists only
-architectures whose boards have enough SRAM for this build. That list is
-**not** a flash or bench result. Eleven examples print a local Serial line and
-are compiled in CI for one FQBN per listed architecture (table below).
-Local sketches do not connect or read a chip. Nothing was flashed.
+architectures whose boards have enough SRAM for this build. Eleven examples print a
+local Serial line and are compiled in CI for one FQBN per listed architecture (table
+below), plus `esp32:esp32:esp32s3` added in `0.13.0` (CI matrix run pending push).
+Local sketches do not connect or read a chip. Only one `ESP32-S3` unit has been
+flashed for bare-wire digital loopback and codec/math verification (`VALIDATION.md`);
+no other board was flashed and no physical sensors, Wi-Fi, TLS, or MQTT brokers were
+bench-tested.
 
 ## Why boards were removed
 
@@ -43,7 +46,7 @@ Only the FQBN named here was compiled; other boards of the same family were not.
 
 | architectures id | Examples | SRAM | Verified |
 |---|---|---|---|
-| esp32 | ESP32, S2, S3, C3, C6 | 272 KB and up | `esp32:esp32:esp32` on esp32 core 3.3.12 compiled (arduino-cli 1.5.1, run 39674582185), not flashed. S2/S3/C3/C6 not compiled |
+| esp32 | ESP32, S2, S3, C3, C6 | 272 KB and up | `esp32:esp32:esp32` on esp32 core 3.3.12 compiled (arduino-cli 1.5.1, run 39674582185), not flashed. `esp32:esp32:esp32s3` (PSRAM=opi, 16 MB QIO, 8 MB partition) compiled locally on core 2.0.17 (`CoreSmoke`: 269,849 B flash [8%], 69,788 B RAM [21%], 257,892 B free; `swarm_s3_bench`: 286,349 B flash [8%], 69,332 B RAM [21%]) and flashed for bare-wire digital loopback only (`VALIDATION.md`); core 3.3.12 CI run pending push. S2/C3/C6 not compiled or flashed |
 | rp2040 | Pico, Pico 2 on the Earle core | 264 KB and up | `rp2040:rp2040:rpipico` on rp2040 core 6.3.0 compiled (arduino-cli 1.5.1, run 39674582185), not flashed. Pico 2 not compiled |
 | mbed_nano | Nano 33 BLE | 256 KB | `arduino:mbed_nano:nano33ble` on mbed_nano 4.6.0 (Linux, Windows, macOS hosts) compiled (arduino-cli 1.5.1, run 39674582185), not flashed |
 | mbed_rp2040 | Nano RP2040 Connect | 264 KB | `arduino:mbed_rp2040:pico` on mbed_rp2040 4.6.0 compiled (arduino-cli 1.5.1, run 39674582185), not flashed |
@@ -78,6 +81,10 @@ python3 tools/check_arduino.py --fqbn YOUR:CORE:BOARD \
 
 Full qualification still needs a memory map, toolchain pin, and hardware tests.
 `PortableClock` does not construct `Device` and does not prove the full profile.
+Stack sizing caveat: `sizeof(cts::Sample) == 2088` bytes and
+`sizeof(cts::Bme280Samples) == 6264` bytes. On ESP32-S3 Arduino's default 8 KB
+`loopTask` stack, avoid placing `cts::Bme280Samples` on the `loopTask` stack;
+use static storage or a larger FreeRTOS task stack.
 
 ## Generic millis counter
 

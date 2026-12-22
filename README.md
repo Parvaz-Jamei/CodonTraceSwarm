@@ -6,7 +6,7 @@
   <a href="https://github.com/Parvaz-Jamei/CodonTraceSwarm"><img alt="Arduino Library Spec" src="https://img.shields.io/badge/Arduino%20Library-v1.5-00979C.svg?logo=arduino&logoColor=white"></a>
   <a href="https://en.cppreference.com/w/cpp/11"><img alt="C++ Standard" src="https://img.shields.io/badge/C%2B%2B-11%20Standard-00599C.svg?logo=c%2B%2B&logoColor=white"></a>
   <a href="https://github.com/Parvaz-Jamei/CodonTraceSwarm/blob/main/LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-green.svg"></a>
-  <a href="https://github.com/Parvaz-Jamei/CodonTraceSwarm/releases"><img alt="Release" src="https://img.shields.io/badge/Release-0.12.11-blue.svg"></a>
+  <a href="https://github.com/Parvaz-Jamei/CodonTraceSwarm/releases"><img alt="Release" src="https://img.shields.io/badge/Release-0.13.0-blue.svg"></a>
   <img alt="128 KB SRAM is listed, not a measured TLS budget" src="https://img.shields.io/badge/SRAM-128%20KB%20listed%2C%20not%20measured%20TLS-orange.svg">
   <a href="#2-zero-unbounded-allocations"><img alt="Dynamic Memory" src="https://img.shields.io/badge/Heap%20Allocations-Zero%20(Hot%20Path)-brightgreen.svg"></a>
 </p>
@@ -167,6 +167,7 @@ Wrappers call the sensor library named in the header (BME280 uses checked regist
 |---|---|---|
 | **Arduino Nano 33 BLE** | FQBN `arduino:mbed_nano:nano33ble` (Linux, Windows, macOS hosts) | Compile-tested in CI. Not flashed. Not bench-tested. |
 | **ESP32** | FQBN `esp32:esp32:esp32` (Espressif core 3.3.12) | Compile-tested in CI. Not flashed. Not bench-tested. |
+| **ESP32-S3 (USB-Serial + bare-wire digital loopback bench)** | FQBN `esp32:esp32:esp32s3` (Espressif core 2.0.17 local bench; core 3.3.12 added to CI matrix) | Flashed and bench-tested on one QFN56 v0.2 unit (`COM14`, `GPIO21->GPIO1`): codec, `LineFrame`, `LoopbackGuard`, `CommandDecoder`, `ReconnectOrchestrator`, and `Bme280Comp` math only (`VALIDATION.md`). Physical sensors, Wi-Fi, TLS, and MQTT brokers not tested. |
 | **Raspberry Pi Pico** | FQBNs `rp2040:rp2040:rpipico` (Earle Philhower core) and `arduino:mbed_rp2040:pico` | Compile-tested in CI. Not flashed. Not bench-tested. |
 | **Portenta H7, GIGA R1, Opta, Portenta C33** | FQBNs `arduino:mbed_portenta:envie_m7`, `arduino:mbed_giga:giga`, `arduino:mbed_opta:opta`, `arduino:renesas_portenta:portenta_c33` | Compile-tested in CI. Not flashed. Not bench-tested. |
 | **AVR, megaAVR, SAMD21, UNO R4, ESP8266, Due** | Excluded by `library.properties` | Not supported. |
@@ -193,10 +194,10 @@ platform = espressif32
 board = esp32dev
 framework = arduino
 lib_deps =
-    https://github.com/Parvaz-Jamei/CodonTraceSwarm.git#0.12.11
+    https://github.com/Parvaz-Jamei/CodonTraceSwarm.git#0.13.0
 ```
 
-The git tag is `0.12.11`, not `v0.12.11`. `library.json` is the PlatformIO manifest. CI compiles the examples for `esp32:esp32:esp32` with arduino-cli; the `esp32dev` PlatformIO environment above is not built in CI. Host-native PlatformIO + Unity tests run with `pio test -e native` (ASan/UBSan, see `platformio.ini`): one Unity suite per module under `tests/pio/` (codec, command decoder, command session, NetworkInbox bounds, ArduinoMqttAdapter framing with a fake client). The loopback contract job checks the C++ wire format against Genesis main commit `3e6686d`, including the vendored Genesis swarm fixtures and a strict depth-64 rejection.
+The git tag (when released) is `0.13.0`, not `v0.13.0`. `library.json` is the PlatformIO manifest. CI compiles the examples for `esp32:esp32:esp32` and `esp32:esp32:esp32s3` with arduino-cli; the `esp32dev` PlatformIO environment above is not built in CI. Host-native PlatformIO + Unity tests run with `pio test -e native` (ASan/UBSan, see `platformio.ini`): one Unity suite per module under `tests/pio/` (codec, command decoder, command session, NetworkInbox bounds, ArduinoMqttAdapter framing with a fake client, HIL guards). The loopback contract job checks the C++ wire format against Genesis main commit `3e6686d`, including the vendored Genesis swarm fixtures and a strict depth-64 rejection.
 
 ---
 
@@ -553,6 +554,7 @@ ctest --test-dir build --output-on-failure
 | **C++11 codec and JSON** | Native tests | `tools/check.py` on the host. Not a board soak. |
 | **Command history and FIFO** | Native tests | 16-entry history returns `HistoryFull` when full. Not a broker round-trip. This library does not authenticate commands. |
 | **Reconnect orchestrator** | Native tests | Synthetic publisher and connect client. Not a TLS MQTT crash test. |
+| **ESP32-S3 bare-wire digital loopback** | Bench-tested (`a7e2aaf`, core 2.0.17) | One QFN56 v0.2 unit (`COM14`, `GPIO21->GPIO1`): `LineFrame`, `LoopbackGuard`, `CommandDecoder`, `ReconnectOrchestrator`, `Bme280Comp` math, and `swarm_s3_bench` encode benchmark (`VALIDATION.md`). No physical sensors, Wi-Fi, TLS, or MQTT broker. |
 | **Sensor wrappers** | Compile-tested in CI | Every FQBN in `evidence/arduino_compile_matrix.json`. Not flashed. Not bench-tested. |
 | **Other `library.properties` architectures** | Compile-tested in CI | One FQBN each (`evidence/arduino_compile_matrix.json`). Not flashed. Not bench-tested. |
 | **N06 broker round-trip** | Not done | Sensor sketches do not deliver a host journal entry. |

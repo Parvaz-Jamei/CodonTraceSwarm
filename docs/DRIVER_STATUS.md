@@ -30,6 +30,9 @@ Other BME280 or HX711 forks are not wrapped. Pass their number to `scalarIfFinit
 | HX711 | PASS | NOT_RUN | NOT_RUN | NOT_RUN |
 | FDC1004 | PASS | NOT_RUN | NOT_RUN | NOT_RUN |
 | FDC2214 guard | PASS | NOT_RUN | NOT_RUN | NOT_RUN |
+| `LineFrame` / `LoopbackGuard` | PASS | PASS (`esp32s3`, core 2.0.17) | PASS (bare-wire digital loopback `GPIO21->GPIO1` only) | NOT_RUN |
+
+`Bme280Comp` software compensation math was also exercised on `ESP32-S3` (`a7e2aaf`, `COM14`) using synthetic vectors; **no physical BME280 sensor was connected**, so the BME280 row above remains `NOT_RUN` for `bench` and `engine-integrated`.
 
 The FDC2214 row is a local guard, not a link to [Parvaz-Jamei/FDCxCapSense](https://github.com/Parvaz-Jamei/FDCxCapSense) commit `215031db9a6bc37ac26cd1d2b6dca96bbe3b4da7`. That library is not vendored here.
 

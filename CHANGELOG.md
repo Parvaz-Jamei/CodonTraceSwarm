@@ -1,3 +1,18 @@
+# 0.13.0 (branch `feat/s3-serial-hil-hardening`)
+
+No wire/schema changes to `genesis_swarm_v1`/`v2`: `SessionConfig`, `Device::begin()`, `Device::hello()`, and all 26 SHA-256-pinned fixtures (`3e6686d`) remain unchanged.
+
+- Added `src/cts/LineFrame.h`: domain-agnostic, zero-heap C++11 CRC-16/CCITT-FALSE line framing (`<payload>*<XXXX>\n`) and streaming `LineFrameDecoder<MaxPayload>` with overflow drop-until-LF resynchronization, immediate `reset()`, and saturating counters.
+- Added `src/cts/LoopbackGuard.h`: domain-agnostic, zero-heap C++11 latch-on-fault digital-level and pulse-window guard with exact pure-C++11 128-bit integer rate checks (no floats, no `__int128`), `settleUs` grace respected before latching `StuckLow`/`StuckHigh`, and immutable root-cause latches.
+- `src/cts/sensors/Bme280Comp.h`: guarded all signed 64-bit arithmetic in temperature, pressure, and humidity compensation via checked `add/sub/mul/div` helpers (zero signed overflow UB on extreme/adversarial inputs; returns `quiet_NaN()` or `pressureMeasured=false` on overflow while keeping valid Bosch results and the `dig_T1==0` / all-zero calibration contract unchanged).
+- `src/cts/ReconnectOrchestrator.h/.cpp`: removed dead `helloAbandoned_` state and unused private `service(uint64_t now)` overload; added non-breaking `service(now, jitter)` and `publishReading(..., now)` overloads; forwarded `jitter` on dropped Hello; renamed local `accepted` to `nextAccepted` (`-Wshadow`).
+- `src/cts/Command.cpp`: cleared `errno` before `std::strtod`, rejected `errno == ERANGE && v == 0.0` subnormal underflow, and documented the `"C"` locale requirement.
+- Added `tests/hil_guards.cpp`, `tests/heap_symbols/hil_guards.cpp`, and `tests/pio/test_hil_guards/test_main.cpp`; wired into `CMakeLists.txt`, `tools/check.py`, and `tools/check_no_heap.py`.
+- Added `esp32:esp32:esp32s3` (`esp32:esp32@3.3.12`) to `.github/workflows/arduino.yml` compile matrix (CI run pending push).
+- Added `docs/SERIAL_HIL.md`, bumped version to `0.13.0` (`library.properties`, `library.json`, `CMakeLists.txt`), and clarified historical `74c7b3f` vs pinned `3e6686d` in `VALIDATION.md`.
+- Independent Round 2 verification on `a7e2aaf` returned **PASS** on one physical `ESP32-S3` (`QFN56 rev v0.2`, `COM14`, Arduino core `2.0.17`, bare-wire `GPIO21->GPIO1` digital loopback and software `Bme280Comp` math only; `swarm_s3_bench`: `123476 us` vs `125314 us` on `0.12.11`, `heap_delta_bytes: 0`).
+- Still `NOT_RUN` / pending: all 7 physical I2C/FDC sensors, Wi-Fi/TLS/MQTT broker round-trip (N06), classic ESP32 flash, S2/C3/C6 compile/flash, overnight soak, scientific RQ (N10), host ASan/UBSan/`native_noheap`, and `esp32s3` core `3.3.12` CI matrix.
+
 # Genesis pin 3e6686d (branch jr1/genesis-pin-3e6686d)
 
 - Contract job, `tests/golden/genesis_swarm/GENESIS_REV` and the default host pin in

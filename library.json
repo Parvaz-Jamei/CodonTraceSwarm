@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json",
   "name": "CodonTraceSwarm",
   "version": "0.13.0",
-  "description": "C++11 codec for CodonTrace Genesis swarm messages (genesis_swarm_v2). Optional header-only adapters call a sensor's own library; the same 7 sensor libraries as library.properties depends= are declared as dependencies, at the versions CI compiles against. No Wi-Fi or MQTT stack is bundled; the optional ArduinoMqttAdapter.h header adapts a user-supplied ArduinoMqttClient (MQTT 3.1.1, not MQTT 5). Compile-tested in CI, not flashed.",
+  "description": "C++11 codec for CodonTrace Genesis swarm messages (genesis_swarm_v2), plus domain-agnostic zero-heap LineFrame.h and LoopbackGuard.h headers. Optional header-only adapters call a sensor's own library; the same 7 sensor libraries as library.properties depends= are declared at CI compile versions. No Wi-Fi or MQTT stack is bundled; ArduinoMqttAdapter.h adapts a user-supplied ArduinoMqttClient (MQTT 3.1.1, not MQTT 5). Core codec, framing, and bare-wire digital loopback were verified on one ESP32-S3 (core 2.0.17); physical sensors, Wi-Fi, TLS, MQTT brokers, and other boards remain unverified on hardware.",
   "keywords": [
     "codontrace",
     "genesis",

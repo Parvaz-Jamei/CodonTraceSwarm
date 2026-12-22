@@ -38,4 +38,25 @@ Attack coverage in the new binaries: scheduler burst does not catch up; SHT4x pr
 | Run on a physical board | NOT_RUN |
 | Engine-integrated drivers | NOT_RUN |
 
-`architectures` is not tested board support. Boards under 128 KB SRAM are excluded. `ArduinoMqttAdapter` was not turned into the nonblocking seam and may still block. Mock sensor numbers are SYNTHETIC. No PASS is claimed for bench, flash, soak, or RQ.
+`architectures` is not tested board support. Boards under 128 KB SRAM are excluded. `ArduinoMqttAdapter` was not turned into the nonblocking seam and may still block. Mock sensor numbers are SYNTHETIC. No PASS is claimed for sensor bench, Wi-Fi/TLS/MQTT, soak, or scientific RQ.
+
+## Version 0.13.0 — ESP32-S3 Round 2 Independent Verification (`a7e2aaf`)
+
+Independent verifier Round 2 returned **PASS** on commit `a7e2aafc640e3ca7131aa0892ce4d1ae7b4488e0` (`feat/s3-serial-hil-hardening`) on physical `ESP32-S3` hardware (bare-wire digital loopback only):
+
+- **Hardware / Toolchain**: `ESP32-S3` (`QFN56 rev v0.2`, 16 MB QIO flash, 8 MB OPI PSRAM, bare jumper `GPIO21 -> GPIO1`, `COM14`). Arduino core `esp32:esp32@2.0.17`, FQBN `esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,FlashMode=qio,PartitionScheme=default_8MB,CDCOnBoot=default`, `--warnings all` (`0` own warnings, `0` total warnings). Note: Arduino core v2.0.17 reports `chip_rev: 0` while `esptool` reports `v0.2`.
+- **`cts_0130_silicon_test` (external scratch sketch, 32 KB FreeRTOS task)**:
+  - `LineFrame`: `"123456789" -> 0x29B1`, format/CRC/overflow/reset edge cases, `heap_delta: 0`.
+  - `LoopbackGuard`: `settleUs` idle-to-active grace, `heap_delta: 0`; physical `GPIO21 -> GPIO1`: `1 kHz` -> `400 edges / 199996 us` OK + `LineFrame` round-trip; `2 kHz` -> `800 edges / 199999 us` `freq_drift`; DC LOW -> `stuck_low`; DC HIGH -> `stuck_high`.
+  - `Bme280Comp` (**software math only; no physical BME280 sensor connected**): regression vector (`t_fine=4869`, `T=0.95`, `P=96983.64`, `H=69.9463`), guarded `dig_T1==0`, wide, adversarial, `INT32_MAX`, `INT32_MIN`, and all-zero cases.
+  - `CommandDecoder`: `1e-400` subnormal underflow rejected.
+  - `ReconnectOrchestrator`: `due_min=710`, `due_max=1210`, `max_live_close=1`, `max_live_disc=1`.
+- **`swarm_s3_bench` (`0.12.11` vs `0.13.0`)**:
+  - `0.12.11`: `pass:true`, `encode_1000_us:125314`, `heap_delta_bytes:0`.
+  - `0.13.0` (`55595e0`): `pass:true`, `encode_1000_us:123476`, `heap_delta_bytes:0`, `flash=286349 B (8%)`, `ram=69332 B (21%)`, `wifi_flag_required_by_lib:true`, `wifi_radio_enabled:false`.
+- **`examples/CoreSmoke` compile (`a7e2aaf`, `--warnings all`, 0 own warnings)**: `269849 B` flash (`8%`), `69788 B` RAM (`21%`, `257892 B` free).
+- **Stack caveat**: `sizeof(cts::Sample) == 2088` and `sizeof(cts::Bme280Samples) == 6264`; avoid placing `Bme280Samples` on ESP32-S3 Arduino's default 8 KB `loopTask` stack (use static storage or a larger task stack).
+- **Still `NOT_RUN` / pending CI**:
+  - Host-native ASan/UBSan (`ctest`, `pio test -e native`), `native_noheap`, and `esp32:esp32:esp32s3` core `3.3.12` compile matrix — pending GitHub Actions CI run after push (`evidence/arduino_compile_matrix.json` is not updated yet).
+  - All 7 physical I2C/FDC sensors (`bench`: `NOT_RUN`, `engine-integrated`: `NOT_RUN`).
+  - Wi-Fi, TLS, MQTT broker round-trip (N06), classic `ESP32` (`esp32:esp32:esp32`) flash, `S2`/`C3`/`C6` compile/flash, overnight soak, and scientific RQ (N10).

@@ -29,4 +29,4 @@ When forwarding `genesis_swarm_v2` JSON lines over a wired stream transport (for
 
 ## Verification Status
 
-No ESP32-S3 hardware bench PASS is claimed here. Native ASan/UBSan and PlatformIO Unity verification status is tracked in CI (`.github/workflows/native.yml` and `.github/workflows/arduino.yml`).
+`LineFrame.h` and `LoopbackGuard.h` were verified on one physical `ESP32-S3` unit (`QFN56 rev v0.2`, `COM14`, Arduino core `esp32:esp32@2.0.17`, commit `a7e2aaf`) using bare-wire digital loopback and an external 32 KB FreeRTOS test task (`VALIDATION.md`). No physical I2C/FDC sensor, Wi-Fi, TLS, MQTT broker, or classic ESP32 flash was tested. Stack note: `sizeof(cts::Sample) == 2088` and `sizeof(cts::Bme280Samples) == 6264`; on Arduino's default 8 KB `loopTask` stack, avoid placing `Bme280Samples` on the `loopTask` stack (use static storage or a larger task stack). Native ASan/UBSan, `native_noheap`, and `esp32:esp32:esp32s3` core `3.3.12` compile status are tracked in CI (`.github/workflows/native.yml` and `.github/workflows/arduino.yml`, pending push).
