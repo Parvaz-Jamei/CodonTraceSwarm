@@ -71,8 +71,10 @@ static void test_crc_and_frame_roundtrip() {
   char frame[64];
   TEST_ASSERT_TRUE(cts::formatLineFrame(vec, 9, frame, sizeof(frame)));
   TEST_ASSERT_EQUAL_STRING("123456789*29B1\n", frame);
-  TEST_ASSERT_FALSE(cts::formatLineFrame("a*b", 3, frame, sizeof(frame)));
-  TEST_ASSERT_EQUAL_CHAR('\0', frame[0]);
+  char badFrame[64];
+  std::memset(badFrame, 'X', sizeof(badFrame));
+  TEST_ASSERT_FALSE(cts::formatLineFrame("a*b", 3, badFrame, sizeof(badFrame)));
+  TEST_ASSERT_EQUAL_CHAR('\0', badFrame[0]);
   cts::LineFrameDecoder<16> dec;
   const char *out = nullptr;
   size_t len = 0;

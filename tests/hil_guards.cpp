@@ -50,26 +50,33 @@ static void testLineFrame() {
 
   // Format round-trip and invalid inputs.
   char frame[64];
+  char badFrame[64];
   std::memset(frame, 'X', sizeof(frame));
+  std::memset(badFrame, 'X', sizeof(badFrame));
   CHECK(cts::formatLineFrame(vec, 9, frame, sizeof(frame)));
   CHECK(std::strcmp(frame, "123456789*29B1\n") == 0);
-  CHECK(cts::formatLineFrame("", 0, frame, sizeof(frame)));
-  CHECK(std::strcmp(frame, "*FFFF\n") == 0);
-  CHECK(!cts::formatLineFrame(nullptr, 1, frame, sizeof(frame)));
-  CHECK(frame[0] == '\0');
+  CHECK(cts::formatLineFrame("", 0, badFrame, sizeof(badFrame)));
+  CHECK(std::strcmp(badFrame, "*FFFF\n") == 0);
+  CHECK(!cts::formatLineFrame(nullptr, 1, badFrame, sizeof(badFrame)));
+  CHECK(badFrame[0] == '\0');
   CHECK(!cts::formatLineFrame("abc", 3, nullptr, 16));
-  CHECK(!cts::formatLineFrame("a\0b", 3, frame, sizeof(frame)));
-  CHECK(!cts::formatLineFrame("a\rb", 3, frame, sizeof(frame)));
-  CHECK(!cts::formatLineFrame("a\nb", 3, frame, sizeof(frame)));
-  CHECK(!cts::formatLineFrame("a*b", 3, frame, sizeof(frame)));
+  CHECK(!cts::formatLineFrame("a\0b", 3, badFrame, sizeof(badFrame)));
+  CHECK(badFrame[0] == '\0');
+  CHECK(!cts::formatLineFrame("a\rb", 3, badFrame, sizeof(badFrame)));
+  CHECK(badFrame[0] == '\0');
+  CHECK(!cts::formatLineFrame("a\nb", 3, badFrame, sizeof(badFrame)));
+  CHECK(badFrame[0] == '\0');
+  CHECK(!cts::formatLineFrame("a*b", 3, badFrame, sizeof(badFrame)));
+  CHECK(badFrame[0] == '\0');
   // Exact boundary capacity: len + 7 succeeds, len + 6 fails.
   char tight[16];
   CHECK(!cts::formatLineFrame(vec, 9, tight, 15));
   CHECK(tight[0] == '\0');
   CHECK(cts::formatLineFrame(vec, 9, tight, 16));
   CHECK(std::strcmp(tight, "123456789*29B1\n") == 0);
-  CHECK(!cts::formatLineFrame(vec, std::numeric_limits<size_t>::max(), frame,
-                              sizeof(frame)));
+  CHECK(!cts::formatLineFrame(vec, std::numeric_limits<size_t>::max(),
+                              badFrame, sizeof(badFrame)));
+  CHECK(badFrame[0] == '\0');
 
   // Decode valid frames including exact MaxPayload (16 bytes).
   cts::LineFrameDecoder<16> dec;
