@@ -1,6 +1,6 @@
 # Checkpoint 12 validation — 2026-10-13
 
-Historical snapshot: `python3 tools/check.py --host /workspace/codontrace-genesis` passed against reference host `74c7b3f15c2d093da03e392094814d63a4997c2c` (now retained in `.github/workflows/native.yml` as the depth-64 negative control). The current pinned contract host and vendored fixtures live at `3e6686d72834221f3720fe54314aa84d2ea0ec05` (`tests/golden/genesis_swarm/GENESIS_REV`). No host source was modified. Compiler flags for the native binaries are `-std=c++11 -Wall -Wextra -Wpedantic -Werror`.
+Historical snapshot: `python3 tools/check.py --host /workspace/codontrace-genesis` passed against reference host `74c7b3f15c2d093da03e392094814d63a4997c2c` (now retained in `.github/workflows/native.yml` as the depth-64 negative control). The current pinned contract host and vendored fixtures live at `bc9d13df98bd37a0ba76e5a8f9775893d372dd69` (`v0.3.0b36`, `tests/golden/genesis_swarm/GENESIS_REV`; `protocol.py` and all 26 fixtures are unchanged since `3e6686d`). No host source was modified. Compiler flags for the native binaries are `-std=c++11 -Wall -Wextra -Wpedantic -Werror`.
 
 | Suite | Result |
 |---|---|
@@ -56,7 +56,8 @@ Independent verifier Round 2 returned **PASS** on commit `a7e2aafc640e3ca7131aa0
   - `0.13.0` (`55595e0`): `pass:true`, `encode_1000_us:123476`, `heap_delta_bytes:0`, `flash=286349 B (8%)`, `ram=69332 B (21%)`, `wifi_flag_required_by_lib:true`, `wifi_radio_enabled:false`.
 - **`examples/CoreSmoke` compile (`a7e2aaf`, `--warnings all`, 0 own warnings)**: `269849 B` flash (`8%`), `69788 B` RAM (`21%`, `257892 B` free).
 - **Stack caveat**: `sizeof(cts::Sample) == 2088` and `sizeof(cts::Bme280Samples) == 6264`; avoid placing `Bme280Samples` on ESP32-S3 Arduino's default 8 KB `loopTask` stack (use static storage or a larger task stack).
-- **Still `NOT_RUN` / pending CI**:
-  - Host-native ASan/UBSan (`ctest`, `pio test -e native`), `native_noheap`, and `esp32:esp32:esp32s3` core `3.3.12` compile matrix — pending GitHub Actions CI run after push (`evidence/arduino_compile_matrix.json` is not updated yet).
+- **CI & remaining `NOT_RUN`**:
+  - `arduino.yml` compile matrix on `b1cd7dd`: **PASS** (`12/12` jobs succeeded, Actions run `51179903646`, including `esp32:esp32:esp32s3` on `esp32:esp32@3.3.12` and `macos-latest` `nano33ble`; compile only, recorded in `evidence/arduino_compile_matrix.json`).
+  - Host-native ASan/UBSan (`ctest`, `pio test -e native`) and `native_noheap`: not re-verified in this local Windows shell (no host C++ compiler on `PATH`); check the `native.yml` Actions run for the commit.
   - All 7 physical I2C/FDC sensors (`bench`: `NOT_RUN`, `engine-integrated`: `NOT_RUN`).
   - Wi-Fi, TLS, MQTT broker round-trip (N06), classic `ESP32` (`esp32:esp32:esp32`) flash, `S2`/`C3`/`C6` compile/flash, overnight soak, and scientific RQ (N10).

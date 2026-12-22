@@ -35,14 +35,15 @@ jobs:
           test "$rc" -eq 1
           echo "$out" | grep -q '^FAIL: host accepted an envelope nested 64 arrays deep'
   genesis-main:
-    # Loopback contract against a pinned Genesis main commit (3e6686d, the
-    # merge of PR #119 with the strict reading-value rules): C++ (ASan/UBSan) encodes, that commit's
-    # codontrace.swarm decodes and ingests, and host-generated commands are
-    # decoded by C++. Bump GENESIS_REV deliberately when Genesis main moves.
-    name: loopback contract vs Genesis 3e6686d
+    # Loopback contract against a pinned Genesis main commit (bc9d13df, v0.3.0b36;
+    # protocol.py and all 26 swarm fixtures are unchanged since 3e6686d): C++
+    # (ASan/UBSan) encodes, that commit's codontrace.swarm decodes and ingests,
+    # and host-generated commands are decoded by C++. Bump GENESIS_REV
+    # deliberately when Genesis main moves.
+    name: loopback contract vs Genesis bc9d13df
     runs-on: ubuntu-24.04
     env:
-      GENESIS_REV: 3e6686d72834221f3720fe54314aa84d2ea0ec05
+      GENESIS_REV: bc9d13df98bd37a0ba76e5a8f9775893d372dd69
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Fetch Genesis at the pinned main commit

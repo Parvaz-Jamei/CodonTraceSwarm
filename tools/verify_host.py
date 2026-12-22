@@ -12,7 +12,7 @@ import types
 
 import os
 # CTS_HOST_REV: Genesis revision under test (default: the pinned contract host).
-PIN = os.environ.get('CTS_HOST_REV', '3e6686d72834221f3720fe54314aa84d2ea0ec05')
+PIN = os.environ.get('CTS_HOST_REV', 'bc9d13df98bd37a0ba76e5a8f9775893d372dd69')
 p = argparse.ArgumentParser()
 p.add_argument('host', type=Path)
 p.add_argument('messages', type=Path)

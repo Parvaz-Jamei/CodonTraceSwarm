@@ -1,7 +1,7 @@
 # Vendored Genesis swarm wire fixtures
 
 Copied byte for byte from `codontrace-genesis` `tests/golden/swarm/` at the commit in
-`GENESIS_REV` (Genesis main, 3e6686d, which merged `fix/swarm-value-strict` in PR #119), together
+`GENESIS_REV` (Genesis main, `bc9d13df` / `v0.3.0b36`; fixtures and `protocol.py` unchanged since `3e6686d`, PR #119), together
 with its `MANIFEST.sha256`. Do not edit these files here. To move the pin, bump `GENESIS_REV` and the contract
 job's `GENESIS_REV` together, re-copy the files and commit the new manifest in one change.
 

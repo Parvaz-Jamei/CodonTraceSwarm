@@ -197,7 +197,7 @@ lib_deps =
     https://github.com/Parvaz-Jamei/CodonTraceSwarm.git#0.13.0
 ```
 
-The git tag (when released) is `0.13.0`, not `v0.13.0`. `library.json` is the PlatformIO manifest. CI compiles the examples for `esp32:esp32:esp32` and `esp32:esp32:esp32s3` with arduino-cli; the `esp32dev` PlatformIO environment above is not built in CI. Host-native PlatformIO + Unity tests run with `pio test -e native` (ASan/UBSan, see `platformio.ini`): one Unity suite per module under `tests/pio/` (codec, command decoder, command session, NetworkInbox bounds, ArduinoMqttAdapter framing with a fake client, HIL guards). The loopback contract job checks the C++ wire format against Genesis main commit `3e6686d`, including the vendored Genesis swarm fixtures and a strict depth-64 rejection.
+The git tag (when released) is `0.13.0`, not `v0.13.0`. `library.json` is the PlatformIO manifest. CI compiles the examples for `esp32:esp32:esp32` and `esp32:esp32:esp32s3` with arduino-cli (`evidence/arduino_compile_matrix.json`, run `51179903646`); the `esp32dev` PlatformIO environment above is not built in CI. Host-native PlatformIO + Unity tests run with `pio test -e native` (ASan/UBSan, see `platformio.ini`): one Unity suite per module under `tests/pio/` (codec, command decoder, command session, NetworkInbox bounds, ArduinoMqttAdapter framing with a fake client, HIL guards). The loopback contract job checks the C++ wire format against Genesis main commit `bc9d13df` (`v0.3.0b36`), including the vendored Genesis swarm fixtures and a strict depth-64 rejection.
 
 ---
 

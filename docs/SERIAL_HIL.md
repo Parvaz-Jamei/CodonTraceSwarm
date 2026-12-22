@@ -9,7 +9,9 @@ Both headers avoid `<Arduino.h>`, vendor SDK headers, heap allocation, and fixed
 
 ## Wire Constraint (`genesis_swarm_v2`)
 
-At the pinned `codontrace-genesis` contract commit `3e6686d72834221f3720fe54314aa84d2ea0ec05`, `src/codontrace/swarm/protocol.py` (lines 86–89) requires `"wifi": true` in `hello` payloads and forbids extra keys. To preserve 100% compatibility with all 26 SHA-256-pinned fixtures, `SessionConfig`, `Device::begin()`, and `Device::hello()` are unchanged.
+At the pinned `codontrace-genesis` contract commit `bc9d13df98bd37a0ba76e5a8f9775893d372dd69` (`v0.3.0b36`; `protocol.py` unchanged since `3e6686d`), `src/codontrace/swarm/protocol.py` (lines 86–89) requires `"wifi": true` in `hello` payloads and forbids extra keys. To preserve 100% compatibility with all 26 SHA-256-pinned fixtures, `SessionConfig`, `Device::begin()`, and `Device::hello()` are unchanged.
+
+Note on `codontrace.swarm.serial_sensor` (`v0.3.0b36`): that host-side serial streamer sends `H\n` (hello) and `S <start_ms>\n` (reading) and passes raw `\n`-terminated lines (up to `8192` bytes) directly to `protocol.decode()` without stripping any CRC suffix. If a wired setup uses `cts::LineFrame` (`<payload>*<XXXX>\n`) for transport integrity, the host bridge must verify and strip `*<XXXX>` before forwarding the JSON line to `protocol.decode()`.
 
 When forwarding `genesis_swarm_v2` JSON lines over a wired stream transport (for example, USB-Serial to a host bridge), wrap each encoded JSON line with `cts::formatLineFrame()` and parse incoming bytes with `cts::LineFrameDecoder<MaxPayload>`:
 

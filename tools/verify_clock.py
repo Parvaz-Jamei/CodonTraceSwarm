@@ -4,7 +4,7 @@ from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('host',type=Path);p.add_argument('probe',type=Path);p.add_argument('--evidence',type=Path,required=True);a=p.parse_args()
 import os
 # CTS_HOST_REV: Genesis revision under test (default: the pinned contract host).
-pin=os.environ.get('CTS_HOST_REV','3e6686d72834221f3720fe54314aa84d2ea0ec05')
+pin=os.environ.get('CTS_HOST_REV','bc9d13df98bd37a0ba76e5a8f9775893d372dd69')
 assert subprocess.check_output(['git','-C',str(a.host),'rev-parse','HEAD'],text=True).strip()==pin
 for name,suffix in [('codontrace',''),('codontrace.swarm','swarm'),('codontrace.genesis','genesis')]:
  m=types.ModuleType(name);m.__path__=[str((a.host/'src/codontrace'/suffix).resolve())];sys.modules[name]=m

@@ -1,3 +1,11 @@
+# Genesis pin `bc9d13df` (branch `feat/genesis-b36-sync`; library version remains `0.13.0`)
+
+No `src/` or wire/schema changes.
+
+- Advanced pinned `codontrace-genesis` contract commit from `3e6686d` to `origin/main` `bc9d13df98bd37a0ba76e5a8f9775893d372dd69` (`v0.3.0b36`) across `.github/workflows/native.yml`, `tests/golden/genesis_swarm/GENESIS_REV`, `tools/verify_*.py`, `tools/check.py`, `README.md`, `VALIDATION.md`, `docs/ARDUINO_MQTT_ADAPTER.md`, and `docs/SERIAL_HIL.md`. `protocol.py`, `mqtt.py`, `MANIFEST.sha256`, and all 26 fixtures (9 valid, 17 invalid) are byte-identical to `3e6686d`.
+- Documented `codontrace.swarm.serial_sensor` (`v0.3.0b36`) line-protocol interop in `docs/SERIAL_HIL.md`: it expects raw `\n`-terminated `genesis_swarm_v2` JSON (`"wifi": true`, no extra keys) and does not strip `*<XXXX>` CRC suffixes, so bridges using `cts::LineFrame` must verify and strip CRC before calling `protocol.decode()`.
+- Updated `evidence/arduino_compile_matrix.json` and `docs/ARDUINO_PORTABILITY.md` with verified `arduino.yml` CI run `51179903646` on `b1cd7dd` (`12/12` jobs succeeded, including `esp32:esp32:esp32s3@3.3.12` and `macos-latest` `nano33ble`; compile only).
+
 # 0.13.0 (branch `feat/s3-serial-hil-hardening`)
 
 No wire/schema changes to `genesis_swarm_v1`/`v2`: `SessionConfig`, `Device::begin()`, `Device::hello()`, and all 26 SHA-256-pinned fixtures (`3e6686d`) remain unchanged.

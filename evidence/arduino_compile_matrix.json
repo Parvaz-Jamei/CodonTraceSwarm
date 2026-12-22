@@ -62,6 +62,14 @@
       ]
     },
     {
+      "architecture": "esp32",
+      "fqbn": "esp32:esp32:esp32s3",
+      "core": "esp32:esp32@3.3.12",
+      "host_os": [
+        "ubuntu-latest"
+      ]
+    },
+    {
       "architecture": "rp2040",
       "fqbn": "rp2040:rp2040:rpipico",
       "core": "rp2040:rp2040@6.3.0",
@@ -70,8 +78,8 @@
       ]
     }
   ],
-  "result": "PASS on commit 8452408ec359f30b17484e0c5ebd74ca5ab58aca: Actions run 39674582185 (https://github.com/Parvaz-Jamei/CodonTraceSwarm/actions/runs/39674582185), every job succeeded, every example compiled for every FQBN above. Compile only: not flashed, no hardware tested. Later commits: see the Actions run for that commit.",
-  "run_id": 39674582185,
-  "commit": "8452408ec359f30b17484e0c5ebd74ca5ab58aca",
+  "result": "PASS on commit b1cd7dde492ac2a53a9c9bb42c33007b394e5551: Actions run 51179903646 (https://github.com/Parvaz-Jamei/CodonTraceSwarm/actions/runs/51179903646), 12/12 jobs succeeded (lint + 11 compile jobs including esp32:esp32:esp32s3@3.3.12 and macos-latest nano33ble). Compile only: CI did not flash boards or test hardware. Later commits: see the Actions run for that commit.",
+  "run_id": 51179903646,
+  "commit": "b1cd7dde492ac2a53a9c9bb42c33007b394e5551",
   "replaces": "evidence/arduino_compile_not_run.json (a NOT_RUN record for arduino:avr:uno, a board the library excludes), removed 2026-10-22."
 }

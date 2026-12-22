@@ -46,7 +46,7 @@ Only the FQBN named here was compiled; other boards of the same family were not.
 
 | architectures id | Examples | SRAM | Verified |
 |---|---|---|---|
-| esp32 | ESP32, S2, S3, C3, C6 | 272 KB and up | `esp32:esp32:esp32` on esp32 core 3.3.12 compiled (arduino-cli 1.5.1, run 39674582185), not flashed. `esp32:esp32:esp32s3` (PSRAM=opi, 16 MB QIO, 8 MB partition) compiled locally on core 2.0.17 (`CoreSmoke`: 269,849 B flash [8%], 69,788 B RAM [21%], 257,892 B free; `swarm_s3_bench`: 286,349 B flash [8%], 69,332 B RAM [21%]) and flashed for bare-wire digital loopback only (`VALIDATION.md`); core 3.3.12 CI run pending push. S2/C3/C6 not compiled or flashed |
+| esp32 | ESP32, S2, S3, C3, C6 | 272 KB and up | `esp32:esp32:esp32` and `esp32:esp32:esp32s3` on esp32 core 3.3.12 compiled in CI (`arduino-cli` 1.5.1, run `51179903646`, 12/12 jobs succeeded), not flashed in CI. `esp32:esp32:esp32s3` (PSRAM=opi, 16 MB QIO, 8 MB partition) also compiled locally on core 2.0.17 (`CoreSmoke`: 269,849 B flash [8%], 69,788 B RAM [21%], 257,892 B free; `swarm_s3_bench`: 286,349 B flash [8%], 69,332 B RAM [21%]) and flashed for bare-wire digital loopback only (`VALIDATION.md`). S2/C3/C6 not compiled or flashed |
 | rp2040 | Pico, Pico 2 on the Earle core | 264 KB and up | `rp2040:rp2040:rpipico` on rp2040 core 6.3.0 compiled (arduino-cli 1.5.1, run 39674582185), not flashed. Pico 2 not compiled |
 | mbed_nano | Nano 33 BLE | 256 KB | `arduino:mbed_nano:nano33ble` on mbed_nano 4.6.0 (Linux, Windows, macOS hosts) compiled (arduino-cli 1.5.1, run 39674582185), not flashed |
 | mbed_rp2040 | Nano RP2040 Connect | 264 KB | `arduino:mbed_rp2040:pico` on mbed_rp2040 4.6.0 compiled (arduino-cli 1.5.1, run 39674582185), not flashed |
