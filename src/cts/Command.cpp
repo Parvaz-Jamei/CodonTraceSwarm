@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "Command.h"
 #include "Json.h"
+#include <cerrno>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -347,8 +348,12 @@ bool CommandDecoder::real(int t, double &v) const {
   char b[64];
   std::memcpy(b, input_ + tokens_[t].first, n);
   b[n] = 0;
+  // std::strtod requires the "C" locale for '.' as decimal separator.
+  errno = 0;
   char *end;
   v = std::strtod(b, &end);
+  if (errno == ERANGE && v == 0.0)
+    return false;
   return end == b + n && std::isfinite(v) && v >= -1e12 && v <= 1e12;
 }
 bool CommandDecoder::copyIdentifier(int t, char *out, size_t cap) const {

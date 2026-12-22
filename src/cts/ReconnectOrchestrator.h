@@ -79,6 +79,8 @@ public:
   OrchCode poll(uint64_t now, bool clockReady, uint32_t jitter) noexcept;
   OrchCode publishReading(const char *channel, const Sample &, char *scratch,
                           size_t capacity) noexcept;
+  OrchCode publishReading(const char *channel, const Sample &, char *scratch,
+                          size_t capacity, uint64_t now) noexcept;
   OrchCode onDisconnected(uint64_t token, uint64_t now, uint32_t jitter) noexcept;
   bool readingsAllowed() const noexcept {
     return online_ && helloComplete_ && !session_.replySize() && !publishActive_ &&
@@ -108,8 +110,7 @@ private:
   OutKind kind_ = OutKind::None;
   OutKind retryKind_ = OutKind::None;
   bool online_ = false, helloSerialized_ = false, helloComplete_ = false,
-       publishActive_ = false, replyFault_ = false, retrySame_ = false,
-       helloAbandoned_ = false;
+       publishActive_ = false, replyFault_ = false, retrySame_ = false;
   static void bump(uint64_t &) noexcept;
   void clearOnline() noexcept;
   void abortPublish(bool loss) noexcept;
@@ -118,6 +119,7 @@ private:
   bool startKind(OutKind, uint64_t now) noexcept;
   void startReply(uint64_t now) noexcept;
   void service(uint64_t now) noexcept;
+  void service(uint64_t now, uint32_t jitter) noexcept;
   void handleClose() noexcept;
   void driveAttempt(uint64_t now, bool clockReady, uint32_t jitter) noexcept;
 };

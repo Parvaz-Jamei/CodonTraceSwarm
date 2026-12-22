@@ -1,0 +1,32 @@
+# Wired Serial Framing and Digital-I/O Health Guards
+
+`CodonTraceSwarm` keeps `genesis_swarm_v1`/`v2`, MQTT (`cts/ArduinoMqttAdapter.h`), sensor wrappers, and `cts::ReconnectOrchestrator` as first-class paths. For wired or bench experiments that do not run a Wi-Fi/MQTT stack, two domain-agnostic, zero-heap C++11 headers are provided under `src/cts/`:
+
+- `src/cts/LineFrame.h` — CRC-16/CCITT-FALSE line framing for byte-stream transports (such as UART/USB-Serial, RS-485 bridges, or test harnesses).
+- `src/cts/LoopbackGuard.h` — latch-on-fault health guard for expected-vs-measured digital levels and pulse-train transition rates (with USB-Serial/GPIO loopback HIL as one example use case).
+
+Both headers avoid `<Arduino.h>`, vendor SDK headers, heap allocation, and fixed pin or frequency assumptions. Every threshold, window, settle time, drift tolerance, and transition-per-cycle count is caller-configured.
+
+## Wire Constraint (`genesis_swarm_v2`)
+
+At the pinned `codontrace-genesis` contract commit `3e6686d72834221f3720fe54314aa84d2ea0ec05`, `src/codontrace/swarm/protocol.py` (lines 86–89) requires `"wifi": true` in `hello` payloads and forbids extra keys. To preserve 100% compatibility with all 26 SHA-256-pinned fixtures, `SessionConfig`, `Device::begin()`, and `Device::hello()` are unchanged.
+
+When forwarding `genesis_swarm_v2` JSON lines over a wired stream transport (for example, USB-Serial to a host bridge), wrap each encoded JSON line with `cts::formatLineFrame()` and parse incoming bytes with `cts::LineFrameDecoder<MaxPayload>`:
+
+- Wire format: `<payload>*<XXXX>\n` (uppercase 4-digit hex CRC-16/CCITT-FALSE: poly `0x1021`, init `0xFFFF`, unreflected, xorout `0x0000`).
+- `formatLineFrame()` rejects null pointers, embedded `'\0'`, `'\r'`, `'\n'`, or `'*'`, and insufficient buffer capacity (always setting `out[0] = '\0'` when `out && cap > 0`).
+- `LineFrameDecoder<MaxPayload>` uses a fixed buffer of `MaxPayload + 6` bytes, rejects embedded `'\0'`/`'\r'`, missing/short/long/lowercase/non-hex CRCs, bad CRCs, and lines exceeding `MaxPayload`, and exposes saturating `uint64_t` counters (`ok()`, `crcErrors()`, `overflows()`, `formatErrors()`, `invalidChars()`).
+- On overflow, `overflows()` increments once, `overflowed()` becomes `true`, and `feed()` returns `Overflow` while dropping bytes until `'\n'` resynchronizes to `Incomplete`. Calling `reset()` clears line/overflow/error state immediately without waiting for `'\n'` while preserving counters.
+
+## Digital-I/O and Pulse-Train Monitoring (`cts::LoopbackGuard`)
+
+`cts::LoopbackGuard` follows the `Millis32`/`MonitoredClock` latch-on-fault convention:
+
+- `LoopbackConfig` validates `minFreqHz <= maxFreqHz`, `stuckTimeoutUs > 0`, and `expectedTransitions > 0` in the constructor; invalid configs immediately latch `LoopbackFault::InvalidConfig`.
+- `observeLevel(expectedOut, measuredIn, nowUs)` enforces monotonic `nowUs` (`TimeRollback`), latches `OpenWire` when `measuredIn != expectedOut` persists for `>= settleUs` (immediately when `settleUs == 0`), and latches `StuckLow` or `StuckHigh` when `measuredIn` stays unchanged for `>= stuckTimeoutUs` while both expected High and Low states were observed during that span.
+- `observePulseWindow(edgeCount, windowUs, nowUs)` enforces monotonic `nowUs` and `windowUs > 0` (`InvalidInput`), compares `edgeCount * 1_000_000` against `[minFreqHz, maxFreqHz] * expectedTransitions * windowUs` using exact pure-C++11 128-bit integer arithmetic (no floats, no overflow, no `__int128`), and latches `FreqDrift` when `consecutiveDrift > maxDriftCount`.
+- Once latched, subsequent calls return `false` without overwriting the root-cause fault.
+
+## Verification Status
+
+No ESP32-S3 hardware bench PASS is claimed here. Native ASan/UBSan and PlatformIO Unity verification status is tracked in CI (`.github/workflows/native.yml` and `.github/workflows/arduino.yml`).

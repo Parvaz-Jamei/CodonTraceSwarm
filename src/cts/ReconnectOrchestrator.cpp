@@ -19,7 +19,6 @@ void ReconnectOrchestrator::clearOnline() noexcept {
   online_ = false;
   helloComplete_ = false;
   helloSerialized_ = false;
-  helloAbandoned_ = false;
   generation_ = 0;
   kind_ = OutKind::None;
   retryKind_ = OutKind::None;
@@ -56,12 +55,12 @@ void ReconnectOrchestrator::finishPublish() noexcept {
   kind_ = OutKind::None;
 }
 bool ReconnectOrchestrator::stepPublish() noexcept {
-  size_t accepted = 0;
+  size_t nextAccepted = 0;
   bool writeComplete = false, qos1 = false;
-  const bool ok = publisher_.step(generation_, wire_, size_, accepted,
+  const bool ok = publisher_.step(generation_, wire_, size_, nextAccepted,
                                   writeComplete, qos1);
-  if (!ok || accepted > size_ || accepted < accepted_ ||
-      (writeComplete && accepted != size_) || (qos1 && !writeComplete)) {
+  if (!ok || nextAccepted > size_ || nextAccepted < accepted_ ||
+      (writeComplete && nextAccepted != size_) || (qos1 && !writeComplete)) {
     if (kind_ == OutKind::Hello || kind_ == OutKind::Reading) {
       retryKind_ = kind_;
       retrySame_ = true;
@@ -72,7 +71,7 @@ bool ReconnectOrchestrator::stepPublish() noexcept {
     bump(health_.publishFailures);
     return false;
   }
-  accepted_ = accepted;
+  accepted_ = nextAccepted;
   if (writeComplete && qos1)
     finishPublish();
   return true;
@@ -100,6 +99,9 @@ void ReconnectOrchestrator::startReply(uint64_t now) noexcept {
   startKind(OutKind::Reply, now);
 }
 void ReconnectOrchestrator::service(uint64_t now) noexcept {
+  service(now, 0);
+}
+void ReconnectOrchestrator::service(uint64_t now, uint32_t jitter) noexcept {
   if (!online_)
     return;
   if (publishActive_) {
@@ -131,23 +133,15 @@ void ReconnectOrchestrator::service(uint64_t now) noexcept {
       bump(health_.losses);
       // Hello only. retrySame_ is already false and publish is inactive, so
       // onDisconnected's clearOnline must not count a second loss. A Reading
-      // drop does not close. Jitter 0 lets policy_.lost schedule backoff;
-      // this poll already passed Connect, so it does not reconnect.
+      // drop does not close.
       if (dropped == OutKind::Hello && !retrySame_ && !publishActive_)
-        onDisconnected(generation_, now, 0);
+        onDisconnected(generation_, now, jitter);
       return;
     }
     startKind(retryKind_, now);
     return;
   }
   if (!helloComplete_) {
-    // Budget already counted this hello once. Do not restart it and count again.
-    // A pending reply is not part of that budget and is still published.
-    if (helloAbandoned_) {
-      if (session_.replySize() && !replyFault_)
-        startReply(now);
-      return;
-    }
     if (!helloSerialized_) {
       if (session_.replySize() && !replyFault_) {
         startReply(now);
@@ -196,7 +190,6 @@ void ReconnectOrchestrator::driveAttempt(uint64_t now, bool clockReady,
     generation_ = gen;
     helloComplete_ = false;
     helloSerialized_ = false;
-    helloAbandoned_ = false;
     replyFault_ = false;
     return;
   }
@@ -225,7 +218,7 @@ OrchCode ReconnectOrchestrator::poll(uint64_t now, bool clockReady,
   if (policy_.state() != LinkState::Fault) {
     driveAttempt(now, clockReady, jitter);
     if (online_)
-      service(now);
+      service(now, jitter);
     if (!publishActive_)
       progressMs_ = now;
   }
@@ -236,6 +229,12 @@ OrchCode ReconnectOrchestrator::poll(uint64_t now, bool clockReady,
 OrchCode ReconnectOrchestrator::publishReading(const char *channel,
                                               const Sample &sample, char *scratch,
                                               size_t capacity) noexcept {
+  return publishReading(channel, sample, scratch, capacity, progressMs_);
+}
+OrchCode ReconnectOrchestrator::publishReading(const char *channel,
+                                              const Sample &sample, char *scratch,
+                                              size_t capacity,
+                                              uint64_t now) noexcept {
   if (!channel || !scratch)
     return OrchCode::InvalidArgument;
   if (!online_)
@@ -252,7 +251,7 @@ OrchCode ReconnectOrchestrator::publishReading(const char *channel,
     return OrchCode::Failed;
   std::memcpy(wire_, scratch, n + 1);
   size_ = n;
-  if (startKind(OutKind::Reading, progressMs_))
+  if (startKind(OutKind::Reading, now))
     return OrchCode::Ok;
   // Bytes are already on the retry queue. Failed would let the caller believe
   // they will not be published.

@@ -1,6 +1,6 @@
 # Checkpoint 12 validation — 2026-10-13
 
-`python3 tools/check.py --host /workspace/codontrace-genesis` passed. Host pin remains `74c7b3f15c2d093da03e392094814d63a4997c2c`. No host source was modified. Compiler flags for the native binaries are `-std=c++11 -Wall -Wextra -Wpedantic -Werror`.
+Historical snapshot: `python3 tools/check.py --host /workspace/codontrace-genesis` passed against reference host `74c7b3f15c2d093da03e392094814d63a4997c2c` (now retained in `.github/workflows/native.yml` as the depth-64 negative control). The current pinned contract host and vendored fixtures live at `3e6686d72834221f3720fe54314aa84d2ea0ec05` (`tests/golden/genesis_swarm/GENESIS_REV`). No host source was modified. Compiler flags for the native binaries are `-std=c++11 -Wall -Wextra -Wpedantic -Werror`.
 
 | Suite | Result |
 |---|---|

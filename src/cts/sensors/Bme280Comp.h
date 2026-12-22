@@ -127,17 +127,26 @@ inline bool bme280UnpackMeasurement(const uint8_t *data, size_t len, Bme280Adc &
 }
 inline Bme280Compensated bme280Compensate(const Bme280Calib &cal, const Bme280Adc &adc) {
   Bme280Compensated out;
-  int32_t var1, var2;
-  const int32_t adc_T = adc.adc_T;
-  var1 = (int32_t)((adc_T / 8) - ((int32_t)cal.dig_T1 * 2));
-  var1 = (var1 * ((int32_t)cal.dig_T2)) / 2048;
-  var2 = (int32_t)((adc_T / 16) - ((int32_t)cal.dig_T1));
-  var2 = (((var2 * var2) / 4096) * ((int32_t)cal.dig_T3)) / 16384;
-  const int32_t t_fine_adjust = 0;
-  out.t_fine = var1 + var2 + t_fine_adjust;
-  const int32_t T = (out.t_fine * 5 + 128) / 256;
-  const float temperature = (float)T / 100;
-  out.temperatureC = (double)temperature;
+  if (cal.dig_T1 == 0) {
+    // Guard zero dig_T1 so extreme adc_T cannot overflow var1/var2 while
+    // keeping existing all-zero calibration behavior (t_fine=0, temperatureC=0).
+    out.t_fine = 0;
+    out.temperatureC = 0.0;
+  } else {
+    int32_t var1, var2;
+    const int32_t adc_T = adc.adc_T;
+    var1 = (int32_t)((adc_T / 8) - ((int32_t)cal.dig_T1 * 2));
+    var1 = (var1 * ((int32_t)cal.dig_T2)) / 2048;
+    var2 = (int32_t)((adc_T / 16) - ((int32_t)cal.dig_T1));
+    var2 = (int32_t)(((((int64_t)var2 * (int64_t)var2) / 4096) *
+                      (int64_t)cal.dig_T3) /
+                     16384);
+    const int32_t t_fine_adjust = 0;
+    out.t_fine = var1 + var2 + t_fine_adjust;
+    const int32_t T = (out.t_fine * 5 + 128) / 256;
+    const float temperature = (float)T / 100;
+    out.temperatureC = (double)temperature;
+  }
 
   if (cal.dig_P1 == 0) {
     // Not a pressure measurement. Do not run the pressure division. The
@@ -182,13 +191,14 @@ inline Bme280Compensated bme280Compensate(const Bme280Calib &cal, const Bme280Ad
   h3 = (h1 * ((int32_t)cal.dig_H3)) / 2048;
   h4 = ((h2 * (h3 + (int32_t)32768)) / 1024) + (int32_t)2097152;
   h2 = ((h4 * ((int32_t)cal.dig_H2)) + 8192) / 16384;
-  h3 = h5 * h2;
-  h4 = ((h3 / 32768) * (h3 / 32768)) / 128;
-  h5 = h3 - ((h4 * ((int32_t)cal.dig_H1)) / 16);
-  h5 = (h5 < 0 ? 0 : h5);
-  h5 = (h5 > 419430400 ? 419430400 : h5);
-  const uint32_t H = (uint32_t)(h5 / 4096);
-  const float humidity = (float)H / 1024.0;
+  const int64_t h3Wide = static_cast<int64_t>(h5) * static_cast<int64_t>(h2);
+  const int64_t h3Scaled = h3Wide / 32768;
+  const int64_t h4Wide = (h3Scaled * h3Scaled) / 128;
+  int64_t h5Wide = h3Wide - ((h4Wide * static_cast<int64_t>(cal.dig_H1)) / 16);
+  h5Wide = (h5Wide < 0 ? 0 : h5Wide);
+  h5Wide = (h5Wide > 419430400 ? 419430400 : h5Wide);
+  const uint32_t H = static_cast<uint32_t>(h5Wide / 4096);
+  const float humidity = static_cast<float>(H) / 1024.0f;
   out.humidityPercent = (double)humidity;
   return out;
 }

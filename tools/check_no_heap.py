@@ -16,7 +16,7 @@ cxx = sys.argv[1] if len(sys.argv) > 1 else 'c++'
 bad = re.compile(r'^(malloc|calloc|realloc|reallocarray|posix_memalign|aligned_alloc|memalign|valloc|pvalloc|strdup|strndup|__strdup|__strndup|asprintf|vasprintf|__asprintf_chk|__vasprintf_chk|open_memstream|open_wmemstream|fmemopen|fopen|fopen64|fdopen|freopen|freopen64|tmpfile|tmpfile64|popen|getline|getdelim|__getdelim|_Znw\w*|_Zna\w*|\w*basic_string\w*|\w*cxx11\w*string\w*)$')
 sources = sorted(list((root/'src').glob('*.cpp')) + list((root/'src/cts').glob('*.cpp')))
 headers = sorted((root/'tests/heap_symbols').glob('*.cpp'))
-expected = {'fdcx', 'mqtt_adapter', 'sensors'}
+expected = {'fdcx', 'hil_guards', 'mqtt_adapter', 'sensors'}
 assert {h.stem for h in headers} == expected, [h.stem for h in headers]
 found = 0
 with tempfile.TemporaryDirectory() as t:

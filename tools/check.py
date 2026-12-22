@@ -24,7 +24,7 @@ sources = [*core, root/'tests/native.cpp']
 subprocess.run([compiler, *flags, '-I'+str(root/'src'), *map(str,sources), '-o', str(exe)], check=True)
 messages = build / 'messages.jsonl'
 subprocess.run([str(exe), str(messages)], check=True)
-for target, source in [('cts_reconnect_review', 'reconnect_review.cpp'), ('cts_reconnect', 'reconnect.cpp'), ('cts_millis32', 'millis32.cpp'), ('cts_broker_node', 'broker_node.cpp'), ('cts_network_review', 'network_review.cpp'), ('cts_network_tests', 'network.cpp'), ('cts_network_probe', 'network_probe.cpp'), ('cts_clock_review', 'clock_review.cpp'), ('cts_clock_probe', 'clock_probe.cpp'), ('cts_clock_tests', 'clock.cpp'), ('cts_session_tests', 'session.cpp'), ('cts_session_probe', 'session_probe.cpp'), ('cts_dispatcher_tests', 'dispatcher.cpp'), ('cts_command_tests', 'commands.cpp'), ('cts_command_probe', 'command_probe.cpp'), ('cts_attempt', 'attempt.cpp'), ('cts_scheduler', 'scheduler.cpp'), ('cts_drivers', 'drivers.cpp'), ('cts_fdc2214', 'fdc2214.cpp'), ('cts_orchestrator', 'orchestrator.cpp'), ('cts_sensor_sample', 'sensor_sample.cpp'), ('cts_bme280_comp', 'bme280_comp.cpp')]:
+for target, source in [('cts_reconnect_review', 'reconnect_review.cpp'), ('cts_reconnect', 'reconnect.cpp'), ('cts_millis32', 'millis32.cpp'), ('cts_broker_node', 'broker_node.cpp'), ('cts_network_review', 'network_review.cpp'), ('cts_network_tests', 'network.cpp'), ('cts_network_probe', 'network_probe.cpp'), ('cts_clock_review', 'clock_review.cpp'), ('cts_clock_probe', 'clock_probe.cpp'), ('cts_clock_tests', 'clock.cpp'), ('cts_session_tests', 'session.cpp'), ('cts_session_probe', 'session_probe.cpp'), ('cts_dispatcher_tests', 'dispatcher.cpp'), ('cts_command_tests', 'commands.cpp'), ('cts_command_probe', 'command_probe.cpp'), ('cts_attempt', 'attempt.cpp'), ('cts_scheduler', 'scheduler.cpp'), ('cts_drivers', 'drivers.cpp'), ('cts_fdc2214', 'fdc2214.cpp'), ('cts_orchestrator', 'orchestrator.cpp'), ('cts_sensor_sample', 'sensor_sample.cpp'), ('cts_bme280_comp', 'bme280_comp.cpp'), ('cts_hil_guards', 'hil_guards.cpp')]:
     subprocess.run([compiler, *flags, '-I'+str(root/'src'), *map(str,core), str(root/'tests'/source), '-o', str(build/target)], check=True)
 subprocess.run([str(build/'cts_command_tests')], check=True)
 subprocess.run([str(build/'cts_dispatcher_tests')], check=True)
@@ -43,6 +43,7 @@ subprocess.run([str(build/'cts_fdc2214')], check=True)
 subprocess.run([str(build/'cts_orchestrator')], check=True)
 subprocess.run([str(build/'cts_sensor_sample')], check=True)
 subprocess.run([str(build/'cts_bme280_comp')], check=True)
+subprocess.run([str(build/'cts_hil_guards')], check=True)
 if a.host and a.host_rev:
     os.environ['CTS_HOST_REV'] = a.host_rev
 if a.host:
