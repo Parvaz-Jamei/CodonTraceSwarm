@@ -26,8 +26,12 @@ When forwarding `genesis_swarm_v2` JSON lines over a wired stream transport (for
 
 - `LoopbackConfig` validates `minFreqHz <= maxFreqHz`, `stuckTimeoutUs > 0`, and `expectedTransitions > 0` in the constructor; invalid configs immediately latch `LoopbackFault::InvalidConfig`.
 - `observeLevel(expectedOut, measuredIn, nowUs)` enforces monotonic `nowUs` (`TimeRollback`), latches `OpenWire` when `measuredIn != expectedOut` persists for `>= settleUs` (immediately when `settleUs == 0`), and latches `StuckLow` or `StuckHigh` when `measuredIn` stays unchanged for `>= stuckTimeoutUs` while both expected High and Low states were observed during that span.
-- `observePulseWindow(edgeCount, windowUs, nowUs)` enforces monotonic `nowUs` and `windowUs > 0` (`InvalidInput`), compares `edgeCount * 1_000_000` against `[minFreqHz, maxFreqHz] * expectedTransitions * windowUs` using exact pure-C++11 128-bit integer arithmetic (no floats, no overflow, no `__int128`), and latches `FreqDrift` when `consecutiveDrift > maxDriftCount`.
+- `observePulseWindow(edgeCount, windowUs, nowUs)` enforces monotonic `nowUs` and `windowUs > 0` (`InvalidInput`), compares `edgeCount * 1_000_000` against `[minFreqHz, maxFreqHz] * expectedTransitions * windowUs` using exact pure-C++11 128-bit integer arithmetic (no floats, no overflow, no `__int128`), and latches `FreqDrift` when `consecutiveDrift > maxDriftCount`. Note: a 0-edge window has an effective rate of 0 Hz and is reported as `FreqDrift` (when outside `[minFreqHz, maxFreqHz]`); callers requiring distinct `StuckLow` / `StuckHigh` level faults should call `observeLevel()`.
 - Once latched, subsequent calls return `false` without overwriting the root-cause fault.
+
+## Runtime Heap Note (newlib / FreeRTOS)
+
+`CodonTraceSwarm` core classes (`Millis32`, `MonitoredClock`, `CommandDecoder`, `LineFrame`, `LoopbackGuard`) perform **0 B** of heap allocation of their own. On ESP32/newlib targets with per-task `_reent` enabled, however, the **first** `std::strtod()` call (`src/cts/Command.cpp:354`) parsing an extreme exponent (for example `"1e-400"`) inside a newly created FreeRTOS task triggers a one-time lazy allocation in newlib's `_Balloc` multiprecision helper, which retains blocks on that task's `_reent` freelist (observed empirically on ESP32-S3 via `generality_heap_probe.json` as `-1672 B` on the first `"1e-400"` call, `0 B` on `second_1e400_alone`, and `0 B` on `pass2`). Warm up `CommandDecoder` (or account for `_reent` initialization) before measuring per-task free-heap deltas on newlib targets.
 
 ## Verification Status
 
