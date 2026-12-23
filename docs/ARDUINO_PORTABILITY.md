@@ -3,7 +3,7 @@
 The current profile is not for every Arduino board. `library.properties` lists only
 architectures whose boards have enough SRAM for this build. Eleven examples print a
 local Serial line and are compiled in CI for one FQBN per listed architecture (table
-below), plus `esp32:esp32:esp32s3` added in `0.13.0` (CI matrix run pending push).
+below), plus `esp32:esp32:esp32s3` added in `0.13.0` (verified in CI: run `51179903646` `12/12` on `0.13.0`/`b1cd7dd`, run `51205132088` `12/12` and `native.yml` run `51205132110` `3/3` on `5e88947a`).
 Local sketches do not connect or read a chip. Only one `ESP32-S3` unit has been
 flashed for bare-wire digital loopback and codec/math verification (`VALIDATION.md`);
 no other board was flashed and no physical sensors, Wi-Fi, TLS, or MQTT brokers were

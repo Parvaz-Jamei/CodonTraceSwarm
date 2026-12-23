@@ -147,6 +147,7 @@ while the adapter runs. The adapter adds no allocation of its own.
 ### 4. Resilient Network Orchestration
 - **`ReconnectOrchestrator`**: Hello before reading, and loss accounting for a publish that fails or stalls. It does not open a socket. A Hello or Reading retry is bounded by `2 * attemptTimeoutMs` from the first attempt of that message. A pending command reply is not dropped by that budget. PUBACK is not Genesis application acceptance.
 - **`ArduinoMqttAdapter`**: Optional synchronous MQTT 3.1.1 helper for ArduinoMqttClient (MQTT 5 is not implemented; see `docs/ARDUINO_MQTT_ADAPTER.md`). It is not the nonblocking reconnect seam. No broker round-trip is claimed done.
+- **Wired serial framing & digital-I/O guards**: Optional domain-agnostic, zero-heap `cts/LineFrame.h` and `cts/LoopbackGuard.h` headers (see [docs/SERIAL_HIL.md](docs/SERIAL_HIL.md)).
 
 ### 5. Sensor Library Glue
 Wrappers call the sensor library named in the header (BME280 uses checked register reads instead of the Adafruit getters). They are compile-tested in CI for every FQBN in the table below (see `evidence/arduino_compile_matrix.json`). They were not flashed and not bench-tested.
